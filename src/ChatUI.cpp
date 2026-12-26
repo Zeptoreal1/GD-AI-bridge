@@ -34,6 +34,7 @@ protected:
     bool m_shownCanUndo = false;
 
     CCMenu* m_menu = nullptr;
+    float m_restY = 0; // popup position while no on-screen keyboard is open
 
     bool init() {
         if (!Popup::init(WIDTH, HEIGHT)) return false;
@@ -69,6 +70,13 @@ protected:
         m_input->setAnchorPoint({.5f, .5f});
         m_input->setPosition({center.x - 40.f, 55.f});
         m_input->setEnterCallback([this](std::string const&) { this->sendInput(); });
+        // Phones: lift the popup while the on-screen keyboard would cover the input.
+        // The offset is relative to where the input is now, so it adds up if the keyboard grows.
+        m_restY = m_mainLayer->getPositionY();
+        m_input->setKeyboardOffsetCallback([this](float offset) {
+            m_mainLayer->setPositionY(std::max(m_restY, m_mainLayer->getPositionY() + offset));
+        });
+        m_input->setKeyboardHideCallback([this] { m_mainLayer->setPositionY(m_restY); });
         m_mainLayer->addChild(m_input);
 
         auto send = gdButton("Send", "GJ_button_01.png", .8f, this, menu_selector(ChatPopup::onSend));

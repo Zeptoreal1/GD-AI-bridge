@@ -9,6 +9,9 @@ $on_mod(Loaded) {
     startServer(static_cast<int>(Mod::get()->getSettingValue<int64_t>("port")));
 }
 
+// Desktop only: Android takes the drawing surface away in the background, so there
+// the game has to pause and save as usual.
+#ifdef GEODE_IS_DESKTOP
 // GD stops its main loop when minimized, which would make every AI request
 // time out. In the editor, keep running so the AI can work in the background.
 class $modify(AppDelegate) {
@@ -22,3 +25,4 @@ class $modify(AppDelegate) {
         AppDelegate::applicationWillEnterForeground();
     }
 };
+#endif

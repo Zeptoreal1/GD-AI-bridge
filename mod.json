@@ -1,7 +1,8 @@
 {
 	"geode": "6.0.0",
 	"gd": {
-		"win": "2.2091"
+		"win": "2.2091",
+		"android": "2.2091"
 	},
 	"id": "ribomdev.gd-ai-bridge",
 	"name": "GD AI Bridge",
@@ -21,7 +22,8 @@
 			"type": "bool",
 			"name": "Keep running when minimized",
 			"description": "While you are in the editor, the game keeps running when minimized, so the AI can keep working in the background.",
-			"default": true
+			"default": true,
+			"platforms": ["win"]
 		}
 	}
 }

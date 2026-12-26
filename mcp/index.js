@@ -6,6 +6,13 @@ import { z } from "zod";
 import * as offline from "./offline.js";
 
 const BASE = process.env.GD_BRIDGE_URL ?? "http://127.0.0.1:7312";
+// GD_MOBILE=1: the game runs on a phone. Never fall back to offline mode, which would
+// silently edit the save file on this computer whenever the phone is unreachable.
+const MOBILE = ["1", "true"].includes(process.env.GD_MOBILE ?? "");
+const PORT = new URL(BASE).port || "80";
+const MOBILE_UNREACHABLE =
+  `Can't reach Geometry Dash on the phone at ${BASE}. Check that the game is open on screen with GD AI Bridge enabled, ` +
+  `and that the phone is connected (run "adb forward tcp:${PORT} tcp:${PORT}" again after reconnecting it).`;
 
 // Live: talk to the mod. If the game is closed, edit the save file instead (offline mode).
 async function call(method, path, body) {
@@ -17,6 +24,7 @@ async function call(method, path, body) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
+    if (MOBILE) throw new Error(MOBILE_UNREACHABLE);
     if (offline.isGameRunning()) {
       throw new Error(`Geometry Dash is running but the mod doesn't answer at ${BASE}. Is GD AI Bridge installed and enabled?`);
     }
@@ -37,6 +45,7 @@ async function callLive(method, path, body) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
+    if (MOBILE) throw new Error(MOBILE_UNREACHABLE);
     throw new Error("Geometry Dash isn't running (or the GD AI Bridge mod isn't installed). This needs the game open in the editor.");
   }
   const data = await res.json();
@@ -46,6 +55,7 @@ async function callLive(method, path, body) {
 
 // Level management only makes sense offline; live, the open level is whatever the editor shows.
 async function callOffline(method, path, body) {
+  if (MOBILE) throw new Error("Offline mode isn't available for a game on a phone. Open the level in the editor on the phone instead.");
   const live = await fetch(BASE + "/status").then(() => true, () => false);
   if (live) throw new Error("The game is running. Open the level in the editor yourself, or close the game to manage levels offline.");
   if (offline.isGameRunning()) throw new Error("Geometry Dash is running. Close it completely to manage levels offline.");

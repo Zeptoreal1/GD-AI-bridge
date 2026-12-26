@@ -35,7 +35,7 @@ namespace {
         if (future.wait_for(std::chrono::seconds(10)) != std::future_status::ready) {
             // If the main thread already picked it up, the result is coming; wait for it.
             if (cancelled->exchange(true)) return future.get();
-            return ApiResult::error(504, "Game did not respond in time, nothing was changed. Is the game window minimized?");
+            return ApiResult::error(504, "Game did not respond in time, nothing was changed. Is the game minimized or in the background?");
         }
         return future.get();
     }

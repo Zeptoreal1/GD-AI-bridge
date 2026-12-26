@@ -366,11 +366,12 @@ namespace {
         if (x2 < x1) std::swap(x1, x2);
         if (y2 < y1) std::swap(y1, y2);
 
-        auto cols = static_cast<size_t>((x2 - x1) / stepX) + 1;
-        auto rows = static_cast<size_t>((y2 - y1) / stepY) + 1;
-        if (cols * rows > MAX_BATCH) {
-            return ApiResult::error(400, fmt::format("That would create {} objects (max {})", cols * rows, MAX_BATCH));
+        // Compare as double: size_t is 32 bits on some phones, where a huge area would wrap around the limit.
+        double wantedCols = std::floor((x2 - x1) / stepX) + 1, wantedRows = std::floor((y2 - y1) / stepY) + 1;
+        if (wantedCols * wantedRows > MAX_BATCH) {
+            return ApiResult::error(400, fmt::format("That would create {:.0f} objects (max {})", wantedCols * wantedRows, MAX_BATCH));
         }
+        auto cols = static_cast<size_t>(wantedCols), rows = static_cast<size_t>(wantedRows);
 
         std::string str;
         for (size_t r = 0; r < rows; r++) {
@@ -393,15 +394,16 @@ namespace {
         double x2 = num(input, "x2", x1), y2 = num(input, "y2", y1);
         double length = std::hypot(x2 - x1, y2 - y1);
 
-        size_t count;
+        double wanted;
         if (input.contains("count")) {
-            count = static_cast<size_t>(std::max(1.0, num(input, "count", 1)));
+            wanted = std::floor(std::max(1.0, num(input, "count", 1)));
         } else {
             double step = num(input, "step", 30);
             if (step <= 0) return ApiResult::error(400, "step must be > 0");
-            count = static_cast<size_t>(length / step) + 1;
+            wanted = std::floor(length / step) + 1;
         }
-        if (count > MAX_BATCH) return ApiResult::error(400, fmt::format("That would create {} objects (max {})", count, MAX_BATCH));
+        if (wanted > MAX_BATCH) return ApiResult::error(400, fmt::format("That would create {:.0f} objects (max {})", wanted, MAX_BATCH));
+        auto count = static_cast<size_t>(wanted);
 
         std::string str;
         for (size_t i = 0; i < count; i++) {
@@ -423,10 +425,11 @@ namespace {
         if (objects.empty()) return ApiResult::error(400, "No objects matched");
 
         double dx = num(input, "dx", 0), dy = num(input, "dy", 0);
-        auto times = static_cast<size_t>(std::max(1.0, num(input, "times", 1)));
-        if (objects.size() * times > MAX_BATCH) {
-            return ApiResult::error(400, fmt::format("That would create {} objects (max {})", objects.size() * times, MAX_BATCH));
+        double wantedTimes = std::floor(std::max(1.0, num(input, "times", 1)));
+        if (objects.size() * wantedTimes > MAX_BATCH) {
+            return ApiResult::error(400, fmt::format("That would create {:.0f} objects (max {})", objects.size() * wantedTimes, MAX_BATCH));
         }
+        auto times = static_cast<size_t>(wantedTimes);
 
         std::vector<SaveFields> sources;
         for (auto obj : objects) sources.push_back(parseSaveString(levelSaveString(obj, lel)));

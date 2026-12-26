@@ -16,3 +16,5 @@ You also need the mod itself, see the [installation guide](https://github.com/Ri
 ```
 
 Set `GD_BRIDGE_URL` if you changed the port in the mod settings (default `http://127.0.0.1:7312`).
+
+Set `GD_MOBILE=1` if the game runs on an Android phone, see [Android](https://github.com/RibomX/GD-AI-bridge#android). It turns off offline mode, so the adapter never edits the save file on your computer by mistake.

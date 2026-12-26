@@ -15,7 +15,8 @@
 A Geode mod that lets **any AI** read and edit levels in the Geometry Dash editor.
 Ask Claude, ChatGPT or any other AI to build, inspect or change your level, and watch it happen live in the editor.
 
-Supports Geometry Dash 2.2091 on Windows, Geode 6.0.0+.
+Supports Geometry Dash 2.2091 on Windows and Android, Geode 6.0.0+.
+Android support is newer than v0.3.0: until the next release, [build it yourself](#building-for-android).
 
 ## What's new in v0.3.0
 
@@ -189,6 +190,28 @@ codex mcp add geometry-dash -- cmd /c npx -y gd-ai-bridge-mcp
 
 > **Careful:** a single missing comma or extra `}` stops the app from loading *any* MCP server. If nothing shows up after the restart, check the commas and braces first.
 
+### Android
+
+The game and the mod run on your phone, the AI runs on your computer, and `adb` connects the two over USB.
+
+1. Install Geometry Dash and the [Geode launcher](https://geode-sdk.org) on the phone, then put `ribomdev.gd-ai-bridge.geode` into Geode's mods folder and restart the game.
+2. Install [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb`) on the computer, turn on *USB debugging* in the phone's developer options and plug it in.
+3. Run this on the computer, and again whenever you reconnect the phone:
+
+   ```bash
+   adb forward tcp:7312 tcp:7312
+   ```
+
+   If Geometry Dash with the mod is also open on the computer, close it first: both use port 7312.
+4. Connect your AI as in [step 2](#2-connect-your-ai), and add `"env": { "GD_MOBILE": "1" }` to the `"geometry-dash"` entry. This turns off offline mode, so the AI never edits the levels on your computer when the phone is unreachable.
+
+Different from Windows:
+
+- Keep the game open on screen. Android pauses it in the background, and the AI gets "Game did not respond in time" until you return.
+- Offline mode (editing the save file with the game closed) doesn't work with a phone.
+
+iOS isn't supported yet.
+
 ### 3. Use it
 
 **Live (game open):** open a level in the editor and ask your AI something like *"build me a short neon level with a ship part, and test that it's beatable"*.
@@ -208,10 +231,11 @@ Playtests need the game, so offline the AI can build but not test.
 | Problem | Fix |
 | --- | --- |
 | "Geometry Dash is running but the mod doesn't answer" | The mod isn't installed / enabled, or an old copy is loaded (see [Updating](#updating-from-an-older-version)). |
-| "Game did not respond in time" | The game is loading or a popup is open; try again. If you turned off *Keep running when minimized*, restore the window. |
+| "Game did not respond in time" | The game is loading or a popup is open; try again. If you turned off *Keep running when minimized*, restore the window. On Android, bring the game back on screen. |
 | "Not in the level editor" | Open a level in the editor, or close the game completely to work offline. |
 | A level made offline doesn't show up | Start the game only after the AI is done. Your previous save file is in the backups next to it. |
 | Port 7312 is taken | Change the port in the mod settings, restart the game, and set `GD_BRIDGE_URL` (e.g. `http://127.0.0.1:7400`) in the MCP config's `env`. |
+| "Can't reach Geometry Dash on the phone" | Open the game, check the USB connection and run `adb forward tcp:7312 tcp:7312` again. |
 
 ---
 
@@ -291,9 +315,27 @@ build.bat
 
 This builds `build/ribomdev.gd-ai-bridge.geode` and installs it into your Geode mods folder.
 
+### Building for Android
+
+Requirements: Geode CLI 4 + SDK 6, CMake, Ninja and the Android NDK (r29 is tested) with `ANDROID_NDK_ROOT` pointing to it.
+
+```bash
+geode sdk install-binaries -p android64
+geode sdk install-binaries -p android32
+geode build -p android64 --ninja --config Release
+geode build -p android32 --ninja --config Release
+```
+
+Each build writes its own `ribomdev.gd-ai-bridge.geode` into `build-android64` / `build-android32`.
+To get one file for all platforms, merge them into the first one:
+
+```bash
+geode package merge build/ribomdev.gd-ai-bridge.geode build-android64/ribomdev.gd-ai-bridge.geode build-android32/ribomdev.gd-ai-bridge.geode
+```
+
 ### Releasing
 
-1. Bump `version` in `mod.json` and `mcp/package.json`, run `build.bat`.
+1. Bump `version` in `mod.json` and `mcp/package.json`, run `build.bat`, then [build for Android](#building-for-android) and merge the packages.
 2. `cd mcp && npm publish`
 3. Create a GitHub release and attach `build/ribomdev.gd-ai-bridge.geode`.
 
